@@ -1,4 +1,4 @@
-## Unreleased
+## 0.6.2
 
 - Send `&`, `<` and `>` in request bodies as is instead of the `\u0026`, `\u003c` and `\u003e` escapes that `Body.Set` (SJSON) produces for strings that also contain a quote or backslash, as NX-API stores such escapes literally
 - Fix `Client.Login` sending invalid JSON for usernames or passwords that contain a quote or backslash
