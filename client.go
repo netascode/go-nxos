@@ -170,6 +170,11 @@ func (client *Client) Do(req Req) (Res, error) {
 	var body []byte
 	if req.HttpReq.Body != nil {
 		body, _ = io.ReadAll(req.HttpReq.Body)
+		body = unescapeHTML(body)
+		req.HttpReq.ContentLength = int64(len(body))
+		req.HttpReq.GetBody = func() (io.ReadCloser, error) {
+			return io.NopCloser(bytes.NewReader(body)), nil
+		}
 	}
 
 	var res Res
@@ -346,11 +351,8 @@ func (client *Client) JsonRpc(commands []string, mods ...func(*Req)) (Res, error
 
 // Login authenticates to the NXOS device.
 func (client *Client) Login() error {
-	data := fmt.Sprintf(`{"aaaUser":{"attributes":{"name":"%s","pwd":"%s"}}}`,
-		client.Usr,
-		client.Pwd,
-	)
-	req := client.NewReq("POST", "/api/aaaLogin", strings.NewReader(data), NoRefresh, NoLogPayload)
+	data := Body{}.Set("aaaUser.attributes.name", client.Usr).Set("aaaUser.attributes.pwd", client.Pwd).Str
+	req := client.NewReq("POST", "/api/aaaLogin", bytes.NewReader(unescapeHTML([]byte(data))), NoRefresh, NoLogPayload)
 
 	httpRes, err := client.HttpClient.Do(req.HttpReq)
 	if err != nil {
